@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# LoRA Fine-Tuning Configuration
+# Optimized for 24GB Unified Memory on Apple Silicon
+# ---------------------------------------------------------------------------
+
+# Model: Specify the base model to fine-tune. This can be a path to a local
+# model directory or a Hugging Face Hub repository name.
+# This config is primarily for an 8B model due to memory constraints.
+# The training script should allow overriding this.
+# Example for Llama 3.2 8B: "finetuning-v2/models/Llama"
+# Example for Gemma 3 12B: "finetuning-v2/models/gemma"
+model: finetuning-v2/models/Llama
+
+# Data: Paths to the training and validation data, relative to the project root.
+data:
+  train_file: finetuning-v2/data/training_data/train.jsonl
+  val_file: finetuning-v2/data/training_data/valid.jsonl
+
+# LoRA (Low-Rank Adaptation) Parameters:
+lora:
+  # rank: The dimensionality of the learned low-rank matrices.
+  # A lower rank (like 16) is memory-efficient and can lead to more stable training.
+  rank: 16
+
+  # alpha: The scaling factor for the LoRA activations. A common practice is to
+  # set alpha to twice the rank.
+  alpha: 32
+
+  # dropout: The dropout probability for the LoRA layers. Helps prevent overfitting.
+  dropout: 0.05
+
+  # target_modules: A list of the model's linear layers to apply LoRA to.
+  # This is highly model-specific. If not specified, mlx-lm has defaults.
+  # For Llama 3, common targets are the query and value projection layers.
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+    - "k_proj"
+    - "o_proj"
+
+# Training Hyperparameters:
+training:
+  # learning_rate: The initial learning rate for the AdamW optimizer.
+  # 1e-5 is a conservative and safe starting point for fine-tuning.
+  # The training script should implement a learning rate scheduler, like cosine decay.
+  learning_rate: 1.0e-5
+
+  # batch_size: Number of examples processed in a single forward/backward pass.
+  # Set to 1 to minimize memory usage per step.
+  batch_size: 1
+
+  # grad_accumulation_steps: Number of batches to process before performing a
+  # single optimizer step. This simulates a larger effective batch size.
+  # (batch_size * grad_accumulation_steps) = 1 * 4 = an effective batch size of 4.
+  grad_accumulation_steps: 4
+
+  # grad_clip: Maximum norm for gradient clipping.
+  # Helps prevent exploding gradients, which can be an issue during fine-tuning.
+  # Note: This may need to be explicitly implemented in the training loop
+  # using `mlx.nn.utils.clip_grad_norm`.
+  grad_clip: 1.0
+
+# Other Training Settings
+max_seq_length: 2048 # Max sequence length for model inputs. Adjust based on VRAM.
+epochs: 3             # Number of full passes through the training data.

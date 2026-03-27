@@ -1,0 +1,19 @@
+streamlit
+requests
+openai
+python-dotenv
+tqdm
+langchain
+langchain-community
+faiss-cpu
+sentence-transformers
+pypdf
+python-docx
+ollama
+
+# Fantasy Football dependencies
+pandas
+matplotlib
+seaborn
+numpy
+adjustText
